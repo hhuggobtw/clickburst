@@ -13,11 +13,11 @@ import net.minecraft.world.phys.HitResult;
 import org.lwjgl.glfw.GLFW;
 
 public class ClickBurstClient implements ClientModInitializer {
-    // Tick = 1/20 s, so 300 CPS = 15 clicks per tick.
-    private static final int TARGET_CPS = 300;
-    private static final int CLICKS_PER_TICK = TARGET_CPS / 20;
+    // 20 ticks per second. 450 / 20 = 22.5, so we alternate 22 and 23 clicks per tick.
+    private static final int TARGET_CPS = 450;
 
     private static KeyMapping holdKey;
+    private static int carry = 0;
 
     @Override
     public void onInitializeClient() {
@@ -33,13 +33,19 @@ public class ClickBurstClient implements ClientModInitializer {
 
     private void onTick(Minecraft client) {
         if (client.player == null || client.gameMode == null || client.screen != null) {
+            carry = 0;
             return;
         }
         if (!holdKey.isDown()) {
+            carry = 0;
             return;
         }
 
-        for (int i = 0; i < CLICKS_PER_TICK; i++) {
+        carry += TARGET_CPS;
+        int clicks = carry / 20;
+        carry %= 20;
+
+        for (int i = 0; i < clicks; i++) {
             HitResult hit = client.hitResult;
             if (hit != null && hit.getType() == HitResult.Type.ENTITY) {
                 Entity target = ((EntityHitResult) hit).getEntity();
